@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBT Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b1f4d;--blue:#1457e6;--sky:#e8f0ff;--paper:#f3f6fc;--line:#dbe3f4;--muted:#5d6b8a;--lime:#c8f560;--red:#c93a3a;--green:#177a43;--display:'Bricolage Grotesque','Segoe UI',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Figtree','Segoe UI',Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5;min-height:100vh}
+h1,h2,h3{font-family:var(--display);line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin:auto;padding:0 18px}
+
+/* Gate */
+.gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--ink);background-image:radial-gradient(rgba(255,255,255,.1) 1.5px,transparent 1.5px);background-size:22px 22px}
+.gate-card{background:#fff;border-radius:22px;padding:30px 26px;width:100%;max-width:400px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.gate-card h1{font-size:24px;margin-bottom:6px}
+.gate-card p{color:var(--muted);font-size:14px;margin-bottom:18px}
+.field{display:grid;gap:6px;margin-bottom:14px;font-size:13px;font-weight:700}
+.field input,.field select{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;font-weight:400;background:#fff;color:var(--ink)}
+.primary{display:block;width:100%;padding:14px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}
+.primary:hover{background:#0f47c0}
+.err{background:#fdecec;color:#b42318;padding:11px 13px;border-radius:10px;font-size:14px;font-weight:600;margin-bottom:14px}
+
+/* Console */
+.bar{background:var(--ink);color:#fff;padding:14px 0}
+.bar .wrap{display:flex;align-items:center;gap:12px}
+.bar h1{font-size:19px;flex:1}
+.bar h1 span{background:var(--lime);color:var(--ink);font-size:12px;padding:3px 9px;border-radius:20px;margin-left:8px;font-family:'Figtree',sans-serif;font-weight:700;vertical-align:middle}
+.bar button{padding:9px 14px;border-radius:10px;background:rgba(255,255,255,.14);font-weight:700;font-size:14px}
+.bar button:hover{background:rgba(255,255,255,.24)}
+.note{background:#fff6dc;color:#5e4d12;border-radius:12px;padding:12px 14px;font-size:13px;margin:18px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:30px;color:var(--blue)}
+.stat.lk b{color:var(--red)}
+.stat span{font-size:13px;color:var(--muted)}
+.tools{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+.search{position:relative}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.search input{width:100%;padding:14px 14px 14px 44px;border:1px solid var(--line);border-radius:14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink)}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{padding:8px 14px;border-radius:9px;font-weight:700;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--blue);color:#fff}
+.count{color:var(--muted);font-size:13px;margin-bottom:10px}
+
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+th{text-align:left;font-size:12px;color:var(--muted);padding:12px 14px;background:#f8faff;border-bottom:1px solid var(--line);font-weight:700}
+td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+tr:last-child td{border-bottom:0}
+tr.is-locked{background:#fff7f7}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sky);color:var(--blue);display:grid;place-items:center;font-weight:800;flex:none}
+.is-locked .av{background:#fdecec;color:var(--red)}
+.who b{display:block;word-break:break-all}
+.who small{color:var(--muted)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--paper);padding:3px 8px;border-radius:8px;word-break:break-all}
+.link{color:var(--blue);font-weight:700;font-size:13px;margin-left:8px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px}
+.chip.ok{background:#e2f6e8;color:var(--green)}
+.chip.no{background:#fdecec;color:var(--red)}
+.act-btn{padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;min-width:92px}
+.act-btn.lock{background:#fdecec;color:var(--red)}
+.act-btn.lock:hover{background:#fbd9d9}
+.act-btn.unlock{background:#e2f6e8;color:var(--green)}
+.act-btn.unlock:hover{background:#cdeed8}
+.empty{text-align:center;background:#fff;border:1px dashed var(--line);border-radius:18px;padding:34px 18px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-family:var(--display);font-size:18px;margin-bottom:4px}
+.pad{padding-bottom:40px}
+
+/* Tabs and reports */
+.tabs{display:flex;gap:8px;margin:18px 0 0}
+.tabs button{padding:11px 18px;border-radius:12px;font-weight:700;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.dot{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:#ff9f1c;color:var(--ink);font-size:12px;line-height:20px;text-align:center;padding:0 6px;margin-left:6px}
+.rep{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.rep.done{opacity:.72}
+.rep-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rep-top .who{flex:1;min-width:160px}
+.rep h3{font-size:16px;margin:12px 0 4px}
+.rep p{color:#2b3b63;white-space:pre-wrap;word-break:break-word;font-size:15px}
+.rep .chip.kind{background:var(--sky);color:var(--blue)}
+.rep-act{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.rep-act button{padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;background:var(--sky);color:var(--blue)}
+.rep-act .ok{background:#e2f6e8;color:var(--green)}
+
+/* Phone layout: each user becomes a card */
+@media(max-width:760px){
+  table,tbody,tr,td{display:block}
+  table{background:none;border:0;border-radius:0}
+  thead{display:none}
+  tr{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px;padding:8px 12px}
+  tr.is-locked{background:#fff7f7}
+  td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;border:0}
+  td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:13px}
+  td.user{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  td.act{padding-top:12px}
+  td.act .act-btn{width:100%;padding:12px}
+}
+@media(min-width:761px){.tools{grid-template-columns:1fr auto}}
+
+/* Questions */
+.qcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px}
+.qcard h2,.qcard h3{font-size:18px;margin-bottom:10px}
+.qcard p.help{color:var(--muted);font-size:14px;margin-bottom:10px}
+.qcard textarea{width:100%;min-height:90px;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;resize:vertical;color:var(--ink);background:#fff}
+.qgrid{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+@media(min-width:700px){.qgrid{grid-template-columns:1fr 1fr}}
+.qgrid input,.qgrid select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+.fmt{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;margin-bottom:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.qcard .primary{width:auto;display:inline-block;padding:12px 20px}
+.qcard .ghost{padding:12px 18px;border-radius:12px;background:var(--sky);color:var(--blue);font-weight:700;margin-left:8px}
+.qcard .dangerbtn{padding:10px 16px;border-radius:12px;background:#fdecec;color:var(--red);font-weight:700}
+.qrow{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.qrow:first-child{border-top:0}
+.qrow b{display:block;margin-bottom:4px}
+.qrow ol{list-style:upper-alpha;margin-left:22px;font-size:14px;color:var(--muted)}
+.qrow li.right{color:var(--green);font-weight:700}
+.qrow button{color:var(--red);font-weight:700;font-size:13px;white-space:nowrap}
+.qmsg{margin-top:10px;font-size:14px;font-weight:600}
+.qmsg.ok{color:var(--green)}.qmsg.bad{color:var(--red)}
+.qsum{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qsum span{background:var(--sky);color:var(--blue);padding:5px 11px;border-radius:20px;font-size:13px;font-weight:700}
+
+
+/* Dialog + toast */
+.modal{position:fixed;inset:0;background:rgba(5,14,40,.6);z-index:50;display:grid;place-items:center;padding:20px}
+.modal-box{background:#fff;border-radius:20px;padding:24px;max-width:360px;width:100%}
+.modal-box h3{font-size:19px;margin-bottom:8px}
+.modal-box p{color:var(--muted);margin-bottom:18px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions button{flex:1;padding:12px;border-radius:12px;font-weight:700}
+#mNo{background:var(--sky);color:var(--blue)}
+#mYes{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:30px;opacity:0;pointer-events:none;transition:.3s;font-size:14px;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.act-btn.reset{background:var(--sky);color:var(--blue);margin-right:8px}
+.act-btn.reset:hover{background:#d6e4ff}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+td.act .acts .act-btn{margin:0}
+#mYes.blue{background:var(--blue)}
+@media(max-width:760px){td.act .acts{width:100%}td.act .acts .act-btn{flex:1}}
+</style>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<!-- Sign in -->
+<main class="gate" id="gate">
+  <form class="gate-card" id="gateForm">
+    <h1>Admin sign in</h1>
+    <p id="gateText">Sign in with your administrator email and password.</p>
+    <div class="err" id="gateErr" role="alert" hidden></div>
+    <label class="field">Email<input type="email" id="email" autocomplete="username" required></label>
+    <label class="field">Password<input type="password" id="pass" autocomplete="current-password" required></label>
+    <button class="primary" type="submit" id="gateBtn">Sign in</button>
+  </form>
+</main>
+
+<!-- Console -->
+<div id="console" hidden>
+  <header class="bar">
+    <div class="wrap">
+      <h1>Student CBT Portal <span>Admin</span></h1>
+      <button id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap pad">
+    <p class="note">Live data from your Firebase project. Passwords are stored scrambled, so nobody can read them. If a student forgets theirs, use Send reset email.</p>
+
+    <nav class="tabs" role="tablist" aria-label="Admin sections">
+      <button role="tab" id="tabStu" class="on" data-v="students">Students</button>
+      <button role="tab" id="tabRep" data-v="reports">Reports <span class="dot" id="repN" hidden></span></button>
+      <button role="tab" id="tabQ" data-v="questions">Questions</button>
+    </nav>
+
+    <section class="stats" id="stuStats" aria-label="Summary">
+      <div class="stat"><b id="sTotal">0</b><span>Students</span></div>
+      <div class="stat"><b id="sActive">0</b><span>Active</span></div>
+      <div class="stat lk"><b id="sLocked">0</b><span>Locked</span></div>
+    </section>
+
+    <section class="tools">
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="search" id="q" placeholder="Search by username, email, phone number or name" aria-label="Search" autocomplete="off">
+      </div>
+      <div class="filters" id="stuFilters">
+        <div class="seg" role="group" aria-label="Status filter" id="statusSeg">
+          <button data-s="all" class="on">All</button>
+          <button data-s="active">Active</button>
+          <button data-s="locked">Locked</button>
+        </div>
+        <select id="lv" aria-label="Level filter"><option value="">All levels</option></select>
+      </div>
+      <div class="filters" id="repFilters" hidden>
+        <div class="seg" role="group" aria-label="Report filter" id="repSeg">
+          <button data-s="open" class="on">Open</button>
+          <button data-s="resolved">Resolved</button>
+          <button data-s="all">All</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="qPanel" hidden>
+      <div class="qcard">
+        <h2>Test questions</h2>
+        <p class="help">Choose a course, then add questions. Add as many as you like. Each student gets a different random set from everything you add, with the options in a different order. Examination rules: Mathematics 35 questions in 30 minutes, Physics 30 questions in 35 minutes, GNS 70 questions in 50 minutes, other courses 70 questions in 35 minutes. Add more questions than that so students do not all get the same ones. Questions you add replace the built-in sample for that course.</p>
+        <label class="field">Course<select id="qCourse"></select></label>
+        <div class="qsum" id="qSum"></div>
+      </div>
+
+      <div class="qcard">
+        <h3>Add one question</h3>
+        <form id="qForm">
+          <label class="field">Question<textarea id="qText" required></textarea></label>
+          <div class="qgrid">
+            <input id="oA" placeholder="Option A" required aria-label="Option A">
+            <input id="oB" placeholder="Option B" required aria-label="Option B">
+            <input id="oC" placeholder="Option C (optional)" aria-label="Option C">
+            <input id="oD" placeholder="Option D (optional)" aria-label="Option D">
+          </div>
+          <label class="field">Explanation (shown to students after the test)<textarea id="qExp" style="min-height:70px" placeholder="Why this answer is correct"></textarea></label>
+          <label class="field">Correct answer<select id="qAns"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+          <button class="primary" type="submit">Add question</button>
+          <div class="qmsg" id="qMsg1" role="status"></div>
+        </form>
+      </div>
+
+      <div class="qcard">
+        <h3>Upload many questions at once</h3>
+        <p class="help">Type or paste the questions in this format, with a blank line between questions. The Explanation line is optional but students see it after every test. You can also choose a .txt file written the same way (in Word, use Save As, Plain Text).</p>
+        <div class="fmt">1. What is log2 32?
+A) 4
+B) 5
+C) 6
+D) 16
+Answer: B
+Explanation: 2^5 = 32, so log2 32 = 5.
+
+2. Simplify 2^3 x 2^4.
+A) 2^12
+B) 2^7
+C) 4^7
+D) 2
+Answer: B
+Explanation: Add the indices: 3 + 4 = 7.</div>
+        <label class="field">Choose a .txt file<input type="file" id="qFile" accept=".txt,text/plain"></label>
+        <label class="field">Or paste here<textarea id="qBulk" style="min-height:160px" placeholder="Paste your questions here"></textarea></label>
+        <button class="primary" id="qBulkBtn" type="button">Add these questions</button>
+        <div class="qmsg" id="qMsg2" role="status"></div>
+      </div>
+
+      <div class="qcard">
+        <h3 id="qListTitle">Questions</h3>
+        <div id="qList"></div>
+      </div>
+
+      <div class="qcard">
+        <h3>Manage</h3>
+        <p class="help">Questions are saved on the server, so every student sees them on any phone. Nothing to download or back up.</p>
+        <button class="dangerbtn" id="qDeleteAll" type="button">Delete all questions for this course</button>
+      </div>
+    </section>
+
+    <p class="count" id="count" aria-live="polite"></p>
+    <div id="list"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-box"><h3 id="mTitle"></h3><p id="mText"></p>
+    <div class="modal-actions"><button id="mNo">Cancel</button><button id="mYes">Yes</button></div></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+const BASE = "https://www.gstatic.com/firebasejs/10.12.2/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = d => { try { return new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
+function gateError(m) { const e = $("gateErr"); e.textContent = m; e.hidden = false; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2400); }
+
+let A, F, auth, db;
+let students = [], reps = [], unsubs = [];
+let view = "students", status = "all", rstatus = "open";
+
+try {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || /PASTE/i.test(cfg.apiKey)) { gateError("Setup needed: open firebase-config.js and paste your Firebase details."); $("gateBtn").disabled = true; throw 0; }
+  const { initializeApp } = await import(BASE + "firebase-app.js");
+  A = await import(BASE + "firebase-auth.js");
+  F = await import(BASE + "firebase-firestore.js");
+  const app = initializeApp(cfg);
+  auth = A.getAuth(app);
+  db = F.getFirestore(app);
+  await A.setPersistence(auth, A.browserSessionPersistence);
+  A.onAuthStateChanged(auth, onUser);
+} catch (e) {
+  if (e !== 0) { gateError("Could not connect to the server. Check your internet connection and refresh the page."); $("gateBtn").disabled = true; }
+}
+
+function friendly(e) {
+  const c = e && e.code;
+  if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"].includes(c)) return "Incorrect email or password.";
+  if (c === "auth/too-many-requests") return "Too many attempts. Wait a few minutes and try again.";
+  if (c === "auth/network-request-failed") return "No internet connection.";
+  if (c === "permission-denied") return "Not allowed. Check that your account is listed as an administrator.";
+  return "Something went wrong. Please try again.";
+}
+
+/* ---------- sign in ---------- */
+$("gateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("gateErr").hidden = true;
+  try { await A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value); }
+  catch (err) { gateError(friendly(err)); }
+});
+async function onUser(user) {
+  if (!user) { closeConsole(); return; }
+  try {
+    const isAdmin = (await F.getDoc(F.doc(db, "admins", user.uid))).exists();
+    if (!isAdmin) { await A.signOut(auth); gateError("This account is not an administrator."); return; }
+    openConsole();
+  } catch (e) { await A.signOut(auth); gateError(friendly(e)); }
+}
+function openConsole() {
+  $("gateForm").reset();
+  $("gate").hidden = true; $("console").hidden = false;
+  closeSubs();
+  unsubs.push(F.onSnapshot(F.collection(db, "students"), snap => {
+    students = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+    render();
+  }, () => toast("Could not load students")));
+  unsubs.push(F.onSnapshot(F.collection(db, "reports"), snap => {
+    reps = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    render();
+  }, () => toast("Could not load reports")));
+}
+function closeSubs() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
+function closeConsole() { closeSubs(); students = []; reps = []; $("console").hidden = true; $("gate").hidden = false; }
+$("signout").addEventListener("click", () => A.signOut(auth));
+
+/* ---------- students ---------- */
+function renderStudents() {
+  const all = students;
+  const locked = all.filter(a => a.locked === true).length;
+  $("sTotal").textContent = all.length; $("sLocked").textContent = locked; $("sActive").textContent = all.length - locked;
+
+  const sel = $("lv"), cur = sel.value;
+  const levels = Array.from(new Set(all.map(a => a.level).filter(Boolean))).sort();
+  sel.innerHTML = '<option value="">All levels</option>' + levels.map(l => '<option>' + esc(l) + '</option>').join("");
+  sel.value = levels.includes(cur) ? cur : "";
+
+  const q = $("q").value.trim().toLowerCase();
+  const rows = all.filter(a =>
+    (status === "all" || (status === "locked") === (a.locked === true)) &&
+    (!sel.value || a.level === sel.value) &&
+    (!q || [a.username, a.email, a.phone, a.fullName].some(v => String(v || "").toLowerCase().includes(q)))
+  ).sort((a, b) => String(a.username).toLowerCase().localeCompare(String(b.username).toLowerCase()));
+
+  $("count").textContent = all.length ? "Showing " + rows.length + " of " + all.length + (all.length === 1 ? " student" : " students") : "";
+  if (!all.length) { $("list").innerHTML = '<div class="empty"><b>No students yet</b>Accounts appear here as soon as students create them.</div>'; return; }
+  if (!rows.length) { $("list").innerHTML = '<div class="empty"><b>No matching students</b>Try a different name, email, phone number or filter.</div>'; return; }
+  $("list").innerHTML = '<table><thead><tr><th>Username</th><th>Email</th><th>Level</th><th>Phone</th><th>Status</th><th><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>' +
+    rows.map(a => {
+      const isLocked = a.locked === true, id = esc(a.uid);
+      return '<tr class="' + (isLocked ? "is-locked" : "") + '">' +
+        '<td class="user"><div class="who"><span class="av">' + esc(String(a.username || "?").charAt(0).toUpperCase()) + '</span><div><b>' + esc(a.username) + '</b><small>' + esc(a.fullName || "") + '</small></div></div></td>' +
+        '<td data-label="Email" style="word-break:break-all">' + esc(a.email || "-") + '</td>' +
+        '<td data-label="Level">' + esc(a.level || "-") + '</td>' +
+        '<td data-label="Phone">' + esc(a.phone || "-") + '</td>' +
+        '<td data-label="Status"><span class="chip ' + (isLocked ? "no" : "ok") + '">' + (isLocked ? "Locked" : "Active") + '</span></td>' +
+        '<td class="act"><div class="acts"><button class="act-btn reset" data-act="reset" data-id="' + id + '">Send reset email</button>' +
+        '<button class="act-btn ' + (isLocked ? "unlock" : "lock") + '" data-act="toggle" data-id="' + id + '">' + (isLocked ? "Unlock" : "Lock") + '</button></div></td></tr>';
+    }).join("") + '</tbody></table>';
+}
+
+/* ---------- reports ---------- */
+function renderReports() {
+  const all = reps.slice().sort((x, y) => new Date(y.date) - new Date(x.date));
+  const open = all.filter(r => !r.resolved).length;
+  const q = $("q").value.trim().toLowerCase();
+  const rows = all.filter(r =>
+    (rstatus === "all" || (rstatus === "resolved") === !!r.resolved) &&
+    (!q || [r.user, r.text, r.type, r.subject].some(v => String(v || "").toLowerCase().includes(q))));
+  $("count").textContent = all.length ? "Showing " + rows.length + " of " + all.length + (all.length === 1 ? " report" : " reports") + " · " + open + " open" : "";
+  if (!all.length) { $("list").innerHTML = '<div class="empty"><b>No reports yet</b>Problem reports and messages from students appear here with their username.</div>'; return; }
+  if (!rows.length) { $("list").innerHTML = '<div class="empty"><b>Nothing here</b>No ' + (rstatus === "all" ? "matching" : rstatus) + ' reports.</div>'; return; }
+  $("list").innerHTML = rows.map(r => {
+    const title = r.kind === "contact" ? r.subject : r.type;
+    return '<article class="rep ' + (r.resolved ? "done" : "") + '"><div class="rep-top"><div class="who"><span class="av">' + esc(String(r.user || "?").charAt(0).toUpperCase()) +
+      '</span><div><b>' + esc(r.user) + '</b><small>' + esc(fmt(r.date)) + '</small></div></div>' +
+      '<span class="chip kind">' + (r.kind === "contact" ? "Message" : "Problem report") + '</span>' +
+      '<span class="chip ' + (r.resolved ? "ok" : "no") + '">' + (r.resolved ? "Resolved" : "Open") + '</span></div>' +
+      '<h3>' + esc(title || "No subject") + '</h3><p>' + esc(r.text) + '</p>' +
+      '<div class="rep-act"><button class="' + (r.resolved ? "" : "ok") + '" data-act="resolve" data-id="' + esc(r.id) + '">' + (r.resolved ? "Reopen" : "Mark as resolved") + '</button></div></article>';
+  }).join("");
+}
+
+/* ---------- questions (saved on the server) ---------- */
+const COURSES = ["MTH101","PHY101","BIO101","STA111","CHM101","LIS101","GNS101","COS101","MTH102","PHY102","BIO102","CHM102","LIS102","GNS102","COS104","COS106"];
+const CHUNK = 100;                       // questions per stored document
+let qSum = {}, qList = [], qBusy = false;
+const FULL = "Could not save. Check your internet connection and try again.";
+function parseQuestions(text) {
+  const out = []; let skipped = 0;
+  text.replace(/\r/g, "").split(/\n\s*\n+/).forEach(block => {
+    block = block.trim(); if (!block) return;
+    const q = [], opts = {}; let ans = null, cur = null, ex = "", inEx = false, m;
+    block.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+      if ((m = /^(?:answer|ans|correct(?: answer)?)\s*[:\-=]\s*\(?([A-Da-d])\)?/i.exec(l))) { ans = m[1].toUpperCase(); cur = null; inEx = false; }
+      else if ((m = /^(?:explanation|explain|exp|reason|solution)\s*[:\-=]\s*(.*)$/i.exec(l))) { ex = m[1].trim(); inEx = true; cur = null; }
+      else if (!inEx && (m = /^\(?([A-Da-d])[\)\.\:]\s*(.+)$/.exec(l))) { cur = m[1].toUpperCase(); opts[cur] = m[2].trim(); }
+      else if (inEx) ex += " " + l;
+      else if (cur) opts[cur] += " " + l;
+      else q.push(l.replace(/^(?:q(?:uestion)?\s*\d*\s*[\.\):\-]|\d+\s*[\.\)])\s*/i, ""));
+    });
+    const letters = ["A", "B", "C", "D"].filter(x => opts[x]);
+    if (!q.length || letters.length < 2 || !ans || !opts[ans]) { skipped++; return; }
+    const item = { q: q.join(" "), o: letters.map(x => opts[x]), a: letters.indexOf(ans) }; if (ex.trim()) item.e = ex.trim(); out.push(item);
+  });
+  return { list: out, skipped: skipped };
+}
+
+async function qLoad(c) {
+  const r = await F.getDocs(F.query(F.collection(db, "qbank"), F.where("course", "==", c)));
+  const out = [];
+  r.docs.map(d => d.data()).sort((x, y) => (x.n || 0) - (y.n || 0)).forEach(p => (p.list || []).forEach(q => out.push(q)));
+  return out;
+}
+async function qStore(c, list) {
+  const old = await F.getDocs(F.query(F.collection(db, "qbank"), F.where("course", "==", c)));
+  const sumSnap = await F.getDoc(F.doc(db, "qmeta", "summary"));
+  const sum = sumSnap.exists() ? sumSnap.data() : {};
+  const keep = new Set(), b = F.writeBatch(db), n = Math.ceil(list.length / CHUNK);
+  for (let i = 0; i < n; i++) {
+    const id = c + "_" + i; keep.add(id);
+    b.set(F.doc(db, "qbank", id), { course: c, n: i, list: list.slice(i * CHUNK, (i + 1) * CHUNK) });
+  }
+  old.docs.forEach(d => { if (!keep.has(d.id)) b.delete(d.ref); });
+  if (list.length) sum[c] = list.length; else delete sum[c];
+  b.set(F.doc(db, "qmeta", "summary"), sum);
+  await b.commit();
+  qSum = sum;
+}
+function qMsg(id, text, ok) { const e = $(id); e.textContent = text; e.className = "qmsg " + (ok ? "ok" : "bad"); }
+function drawQuestions() {
+  const c = $("qCourse").value, list = qList;
+  $("qSum").innerHTML = COURSES.filter(x => qSum[x]).map(x => "<span>" + x + ": " + qSum[x] + "</span>").join("") || "<span>No questions uploaded yet</span>";
+  $("qListTitle").textContent = c + " questions (" + list.length + ")";
+  $("qList").innerHTML = list.length ? list.map((x, i) =>
+    '<div class="qrow"><div><b>' + (i + 1) + ". " + esc(x.q) + "</b><ol>" +
+    x.o.map((t, n) => '<li class="' + (n === x.a ? "right" : "") + '">' + esc(t) + (n === x.a ? " (correct)" : "") + "</li>").join("") +
+    '</ol>' + (x.e ? '<p style="margin-top:6px;font-size:14px"><b style="display:inline">Explanation:</b> ' + esc(x.e) + '</p>' : '<p style="margin-top:6px;font-size:13px;color:var(--muted)">No explanation added.</p>') +
+    '</div><button data-del="' + i + '">Delete</button></div>').join("")
+    : '<div class="empty"><b>No questions for ' + c + ' yet</b>Students will see the built-in sample, or "coming soon", until you add some.</div>';
+}
+async function renderQuestions() {
+  const sel = $("qCourse");
+  if (!sel.options.length) sel.innerHTML = COURSES.map(c => "<option>" + c + "</option>").join("");
+  if (!sel.value) sel.value = COURSES[0];
+  const c = sel.value;
+  $("qListTitle").textContent = c + " questions (loading…)";
+  try {
+    const [list, s] = await Promise.all([qLoad(c), F.getDoc(F.doc(db, "qmeta", "summary"))]);
+    if ($("qCourse").value !== c) return;
+    qList = list; qSum = s.exists() ? s.data() : {};
+    drawQuestions();
+  } catch (e) { $("qListTitle").textContent = c + " questions"; toast("Could not load questions"); }
+}
+async function addQuestions(items) {
+  if (qBusy) return false;
+  qBusy = true;
+  try {
+    const c = $("qCourse").value, list = (await qLoad(c)).concat(items);
+    await qStore(c, list); qList = list; drawQuestions(); return true;
+  } catch (e) { return false; } finally { qBusy = false; }
+}
+$("qCourse").addEventListener("change", renderQuestions);
+$("qForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const o = ["A", "B", "C", "D"].map(l => $("o" + l).value.trim()), ans = $("qAns").value, idx = "ABCD".indexOf(ans);
+  if (!o[idx]) return qMsg("qMsg1", "The correct answer (" + ans + ") has no text. Fill that option in.", false);
+  const letters = o.map((t, n) => t ? n : -1).filter(n => n >= 0), exp = $("qExp").value.trim().replace(/\s+/g, " ");
+  const item = { q: $("qText").value.trim().replace(/\s+/g, " "), o: letters.map(n => o[n]), a: letters.indexOf(idx) };
+  if (exp) item.e = exp;
+  qMsg("qMsg1", "Saving…", true);
+  if (!(await addQuestions([item]))) return qMsg("qMsg1", FULL, false);
+  $("qForm").reset();
+  qMsg("qMsg1", "Question added to " + $("qCourse").value + ".", true);
+});
+$("qFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { $("qBulk").value = r.result; qMsg("qMsg2", "File loaded. Check it below, then press Add these questions.", true); };
+  r.readAsText(f);
+});
+$("qBulkBtn").addEventListener("click", async () => {
+  const r = parseQuestions($("qBulk").value);
+  if (!r.list.length) return qMsg("qMsg2", "No questions found. Each one needs the question, at least options A and B, and an Answer line.", false);
+  qMsg("qMsg2", "Saving " + r.list.length + " questions…", true);
+  if (!(await addQuestions(r.list))) return qMsg("qMsg2", FULL, false);
+  $("qBulk").value = ""; $("qFile").value = "";
+  qMsg("qMsg2", r.list.length + " question" + (r.list.length === 1 ? "" : "s") + " added to " + $("qCourse").value + (r.skipped ? ". " + r.skipped + " could not be read and were skipped (check the format)." : "."), !r.skipped);
+});
+$("qList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-del]"); if (!b || qBusy) return;
+  const c = $("qCourse").value; qBusy = true;
+  try {
+    const list = await qLoad(c); list.splice(+b.dataset.del, 1);
+    await qStore(c, list); qList = list; drawQuestions(); toast("Question deleted");
+  } catch (err) { toast(FULL); } finally { qBusy = false; }
+});
+$("qDeleteAll").addEventListener("click", () => {
+  const c = $("qCourse").value;
+  if (!qList.length) return toast("Nothing to delete for " + c);
+  ask("Delete all " + c + " questions?", "This cannot be undone.").then(async ok => {
+    if (!ok) return;
+    try { await qStore(c, []); qList = []; drawQuestions(); toast(c + " questions deleted"); } catch (err) { toast(FULL); }
+  });
+});
+
+function render() {
+  const open = reps.filter(r => !r.resolved).length;
+  $("repN").textContent = open; $("repN").hidden = !open;
+  const qv = view === "questions", stu = view === "students";
+  const wasQ = !$("qPanel").hidden;
+  $("qPanel").hidden = !qv;
+  document.querySelector(".tools").hidden = qv; $("count").hidden = qv; $("list").hidden = qv;
+  $("stuStats").hidden = !stu; $("stuFilters").hidden = !stu; $("repFilters").hidden = stu || qv;
+  if (qv) { if (!wasQ) renderQuestions(); return; }
+  $("q").placeholder = stu ? "Search by username, email, phone number or name" : "Search by username or message";
+  stu ? renderStudents() : renderReports();
+}
+
+/* ---------- actions ---------- */
+$("list").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const id = b.dataset.id;
+  try {
+    if (b.dataset.act === "resolve") {
+      const r = reps.find(x => x.id === id); if (!r) return;
+      await F.updateDoc(F.doc(db, "reports", id), { resolved: !r.resolved });
+      toast(r.resolved ? "Reopened" : "Marked as resolved");
+      return;
+    }
+    const s = students.find(x => x.uid === id); if (!s) return;
+    if (b.dataset.act === "reset") {
+      if (!s.email) return toast("This student has no email address");
+      if (await ask("Send reset email?", "We will email " + s.email + " a link to choose a new password.", "Send email", false)) {
+        await A.sendPasswordResetEmail(auth, s.email);
+        toast("Reset email sent to " + s.email);
+      }
+      return;
+    }
+    if (s.locked === true) { await F.updateDoc(F.doc(db, "students", id), { locked: false }); toast(s.username + " is unlocked"); }
+    else if (await ask("Lock " + s.username + "?", s.username + " will not be able to log in, and will be logged out if they are using the portal now.", "Lock account", true)) {
+      await F.updateDoc(F.doc(db, "students", id), { locked: true });
+      toast(s.username + " is locked");
+    }
+  } catch (err) { toast(friendly(err)); }
+});
+
+$("q").addEventListener("input", render);
+$("lv").addEventListener("change", render);
+$("statusSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-s]"); if (!b) return;
+  status = b.dataset.s;
+  document.querySelectorAll("#statusSeg button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("repSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-s]"); if (!b) return;
+  rstatus = b.dataset.s;
+  document.querySelectorAll("#repSeg button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  view = b.dataset.v;
+  document.querySelectorAll(".tabs button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+  $("q").value = "";
+  render();
+});
+
+/* ---------- dialog ---------- */
+function ask(title, text, yes, danger) {
+  return new Promise(resolve => {
+    const m = $("modal"), prev = document.activeElement;
+    $("mTitle").textContent = title; $("mText").textContent = text;
+    $("mYes").textContent = yes; $("mYes").className = danger ? "" : "blue";
+    function done(v) { m.hidden = true; document.removeEventListener("keydown", key, true); if (prev && prev.focus) prev.focus(); resolve(v); }
+    function key(e) {
+      if (e.key === "Escape") done(false);
+      if (e.key === "Tab") { e.preventDefault(); (document.activeElement === $("mNo") ? $("mYes") : $("mNo")).focus(); }
+    }
+    $("mYes").onclick = () => done(true); $("mNo").onclick = () => done(false);
+    m.onclick = e => { if (e.target === m) done(false); };
+    document.addEventListener("keydown", key, true);
+    m.hidden = false; $("mNo").focus();
+  });
+}
+</script>
+</body>
+</html>
