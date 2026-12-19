@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Admins: you add your own entry by hand in the Firebase console (see the setup steps).
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // One entry per username, so two students can never share a username.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // One document per student: profile, results, notifications and settings.
+    match /students/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username','usernameLower','fullName','phone','email','level','locked','created','results','notifs','readAnn','prefs','warmupDone'])
+        && request.resource.data.locked == false
+        && request.resource.data.level == '100 Level'
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == uid;
+
+      allow update: if signedIn() && (
+        // a student changing their own details (never "locked" or "level")
+        ( request.auth.uid == uid
+          && resource.data.locked != true
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['username','usernameLower','fullName','phone','email','results','notifs','readAnn','prefs','warmupDone'])
+          && ( !request.resource.data.diff(resource.data).affectedKeys().hasAny(['usernameLower'])
+               || getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == uid ) )
+        ||
+        // the admin locking/unlocking or marking as paid/unpaid
+        ( isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locked','paid']) )
+      );
+
+      allow delete: if signedIn() && request.auth.uid == uid && resource.data.locked != true;
+    }
+
+    // Problem reports and messages: students can send, only the admin can read.
+    match /reports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid','user','kind','type','subject','text','date'])
+        && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.locked != true;
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved']);
+      allow delete: if false;
+    }
+
+    // Test questions: any signed-in student can read them, only the admin can change them.
+    match /qbank/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /qmeta/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Payment settings: students can read them, only the admin can change them.
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
